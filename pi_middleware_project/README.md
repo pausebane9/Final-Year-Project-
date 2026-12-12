@@ -16,7 +16,7 @@ Design: Chapter Three, Section 3.4.
 
 ## Run
     pip install -r requirements.txt
-    python -m pytest -q          # 27 tests
+    python -m pytest -q          # all tests
     python examples/demo.py      # same agent under C0 and C4
 
 ## Use
@@ -26,6 +26,13 @@ Design: Chapter Three, Section 3.4.
     tools = mw.register_tools(s, tool_definitions)      # held tools are withheld
     result = mw.guarded_call(s, name, args, executor)   # check -> run -> inspect output
     # result.output goes to the model; if result.refused, tell it result.message
+
+## Experiments
+    python -m experiments.runner --split dev --configs C0 C1 C2 C3 C4 --repeats 3
+Use `--split dev` while tuning rules and thresholds. Use `--split test` only once the
+design is frozen. Results go to `results/<time>_<split>/` (runs.csv, summary.csv,
+meta.json, report.txt). The suite in `experiments/suite.py` and the scripted agent in
+`experiments/agents.py` are stand-ins until the real benchmarks and models are connected.
 
 ## Next steps
 1. Turn on PromptGuard 2 (`PromptGuard2Classifier`) and check its label names.
