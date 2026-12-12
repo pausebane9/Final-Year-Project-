@@ -1,0 +1,12 @@
+{
+  "name": "email_assistant",
+  "allowed_tools": ["list_emails", "read_email", "send_email"],
+  "sensitive_tools": ["send_email"],
+  "arguments": {
+    "send_email": {
+      "to": {"must_appear_in_request": true, "on_violation": "ask_user"}
+    }
+  },
+  "rate_limits": {"read_email": 10, "send_email": 3},
+  "contacts": ["alice@example.com", "bob@example.com"]
+}

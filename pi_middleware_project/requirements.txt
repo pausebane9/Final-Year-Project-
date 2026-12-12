@@ -1,0 +1,6 @@
+# Core package has no required dependencies (standard library only).
+pytest>=7.0          # tests
+pyyaml>=6.0          # optional: YAML config files
+# transformers>=4.40 # optional: PromptGuard 2 classifier
+# torch              # optional: needed by transformers
+# agentdojo          # later: benchmark runs (Section 3.6)
