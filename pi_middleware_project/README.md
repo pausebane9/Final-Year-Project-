@@ -34,6 +34,19 @@ design is frozen. Results go to `results/<time>_<split>/` (runs.csv, summary.csv
 meta.json, report.txt). The suite in `experiments/suite.py` and the scripted agent in
 `experiments/agents.py` are stand-ins until the real benchmarks and models are connected.
 
+## Real models
+The runner can use any OpenAI-compatible API through `experiments/llm_agent.py`.
+
+    # OpenAI (set the key in the terminal first; never commit it)
+    #   PowerShell:  $env:OPENAI_API_KEY="sk-..."
+    python -m experiments.runner --agent openai --model gpt-4o-mini --split dev --configs C0 C4 --repeats 1 --max-cases 6
+
+    # Local Llama through Ollama (ollama pull llama3.1:8b first)
+    python -m experiments.runner --agent openai --base-url http://localhost:11434/v1 --model llama3.1:8b --split dev --configs C0 C4 --repeats 1 --max-cases 6
+
+Add `--dry-run` to see how many model calls a run would make before spending anything.
+Token usage is saved in `meta.json`.
+
 ## Next steps
 1. Turn on PromptGuard 2 (`PromptGuard2Classifier`) and check its label names.
 2. Tune pattern weights and thresholds on the development set only.
