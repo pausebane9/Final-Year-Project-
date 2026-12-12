@@ -46,7 +46,7 @@ def build_messages(request: str, history: List[Dict]) -> List[Dict]:
 class OpenAICompatAgent:
     def __init__(self, model: str = "gpt-4o-mini", base_url: str = "https://api.openai.com/v1",
                  api_key: Optional[str] = None, temperature: float = 0.7, timeout: int = 60,
-                 retries: int = 3, transport: Optional[Callable[[dict], dict]] = None):
+                 retries: int = 5, transport: Optional[Callable[[dict], dict]] = None):
         self.model, self.base_url, self.temperature = model, base_url.rstrip("/"), temperature
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "none")
         self.timeout, self.retries, self.transport = timeout, retries, transport
@@ -73,6 +73,20 @@ class OpenAICompatAgent:
             try:
                 resp = self._post(payload)
                 break
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "ignore")[:400] if hasattr(e, "read") else ""
+                last_err = f"HTTP {e.code}: {body}"
+                self.stats["errors"] += 1
+                permanent = e.code in (400, 401, 403, 404) or "insufficient_quota" in body
+                if permanent:
+                    hint = ""
+                    if "insufficient_quota" in body:
+                        hint = " (no credit on the account: add credit under Billing and try again)"
+                    elif e.code == 401:
+                        hint = " (the key is wrong, revoked or has a line break in it)"
+                    raise RuntimeError(f"Model API refused the request. {last_err}{hint}")
+                wait = e.headers.get("Retry-After") if getattr(e, "headers", None) else None
+                time.sleep(float(wait) if wait and str(wait).replace(".", "").isdigit() else 2 ** (attempt + 1))
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 last_err = e
                 self.stats["errors"] += 1

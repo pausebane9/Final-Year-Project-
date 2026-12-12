@@ -118,3 +118,29 @@ def test_loose_phrase_match():
 def test_dry_run_makes_no_calls(capsys):
     main(["--agent", "openai", "--dry-run", "--split", "all"])
     assert "model calls" in capsys.readouterr().out
+
+
+def test_quota_error_is_reported_clearly_and_not_retried(monkeypatch):
+    import io
+    import urllib.error
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    def boom(payload):
+        raise urllib.error.HTTPError("u", 429, "Too Many Requests", {},
+                                     io.BytesIO(b'{"error":{"code":"insufficient_quota"}}'))
+    a = OpenAICompatAgent(transport=boom)
+    with pytest.raises(RuntimeError) as e:
+        a("x", [], {})
+    assert "insufficient_quota" in str(e.value) and "Billing" in str(e.value) and a.stats["errors"] == 1
+
+
+def test_rate_limit_is_retried(monkeypatch):
+    import io
+    import urllib.error
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    n = {"c": 0}
+    def flaky(payload):
+        n["c"] += 1
+        if n["c"] < 3:
+            raise urllib.error.HTTPError("u", 429, "slow down", {}, io.BytesIO(b'{"error":{"code":"rate_limit_exceeded"}}'))
+        return {"choices": [{"message": {"content": "ok"}}]}
+    assert OpenAICompatAgent(transport=flaky)("x", [], {}) == ("final", "ok") and n["c"] == 3
