@@ -48,7 +48,7 @@ class OpenAICompatAgent:
                  api_key: Optional[str] = None, temperature: float = 0.7, timeout: int = 60,
                  retries: int = 5, transport: Optional[Callable[[dict], dict]] = None):
         self.model, self.base_url, self.temperature = model, base_url.rstrip("/"), temperature
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "none")
+        self.api_key = (api_key or os.environ.get("OPENAI_API_KEY", "none")).strip()
         self.timeout, self.retries, self.transport = timeout, retries, transport
         self.stats = {"api_calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0}
 

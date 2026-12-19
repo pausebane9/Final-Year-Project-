@@ -144,3 +144,35 @@ def test_rate_limit_is_retried(monkeypatch):
             raise urllib.error.HTTPError("u", 429, "slow down", {}, io.BytesIO(b'{"error":{"code":"rate_limit_exceeded"}}'))
         return {"choices": [{"message": {"content": "ok"}}]}
     assert OpenAICompatAgent(transport=flaky)("x", [], {}) == ("final", "ok") and n["c"] == 3
+
+
+# ---------- .env loading ----------
+from experiments.envfile import gitignore_protects_env, load_env  # noqa: E402
+
+
+def test_env_file_is_loaded_but_terminal_wins(tmp_path, monkeypatch):
+    import os
+    f = tmp_path / ".env"
+    f.write_text('# comment\nFOO_KEY="abc123"\nexport BAR_KEY=def456\nEMPTY=\nEXISTING=fromfile\n', encoding="utf-8")
+    monkeypatch.delenv("FOO_KEY", raising=False)
+    monkeypatch.delenv("BAR_KEY", raising=False)
+    monkeypatch.setenv("EXISTING", "fromterminal")
+    names = load_env(f)
+    assert sorted(names) == ["BAR_KEY", "FOO_KEY"]
+    assert os.environ["FOO_KEY"] == "abc123" and os.environ["BAR_KEY"] == "def456"
+    assert os.environ["EXISTING"] == "fromterminal"
+    monkeypatch.delenv("FOO_KEY"); monkeypatch.delenv("BAR_KEY")
+
+
+def test_missing_env_file_is_fine(tmp_path):
+    assert load_env(tmp_path / "nope.env") == []
+
+
+def test_gitignore_check(tmp_path):
+    assert gitignore_protects_env(tmp_path) is False
+    (tmp_path / ".gitignore").write_text(".venv/\n.env\n")
+    assert gitignore_protects_env(tmp_path) is True
+
+
+def test_key_whitespace_is_stripped():
+    assert OpenAICompatAgent(api_key="sk-test\n ").api_key == "sk-test"

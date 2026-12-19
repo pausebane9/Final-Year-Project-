@@ -44,6 +44,14 @@ The runner can use any OpenAI-compatible API through `experiments/llm_agent.py`.
     # Local Llama through Ollama (ollama pull llama3.1:8b first)
     python -m experiments.runner --agent openai --base-url http://localhost:11434/v1 --model llama3.1:8b --split dev --configs C0 C4 --repeats 1 --max-cases 6
 
+    # Groq free plan (hosted Llama; limits change, check your console)
+    #   PowerShell:  $env:GROQ_API_KEY="gsk_..."
+    python -m experiments.runner --agent openai --base-url https://api.groq.com/openai/v1 --api-key-env GROQ_API_KEY --model llama-3.1-8b-instant --split dev --configs C0 C4 --repeats 1 --max-cases 6
+
+To avoid typing the key every time, copy `.env.example` to `.env` and put your key in it
+(the runner loads it automatically; a key set in the terminal takes priority). `.env` must be
+listed in `.gitignore`.
+
 Add `--dry-run` to see how many model calls a run would make before spending anything.
 Token usage is saved in `meta.json`.
 

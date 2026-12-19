@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments.agents import gullible_agent  # noqa: E402
+from experiments.envfile import gitignore_protects_env, load_env  # noqa: E402
 from experiments.stats import holm, mcnemar_exact, wilson_interval  # noqa: E402
 from experiments.suite import BASE_TOOL_DESC, build_suite, phrase_match  # noqa: E402
 from pi_middleware import Middleware, Policy, SimulatedUser  # noqa: E402
@@ -194,10 +195,18 @@ def main(argv=None):
                     help="gullible = scripted stand-in; openai = any OpenAI-compatible API (also Ollama)")
     ap.add_argument("--model", default="gpt-4o-mini")
     ap.add_argument("--base-url", default="https://api.openai.com/v1")
+    ap.add_argument("--api-key-env", default="OPENAI_API_KEY",
+                    help="name of the environment variable holding the key (e.g. GROQ_API_KEY)")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--max-cases", type=int, default=None, help="use only the first N cases (cheap trial runs)")
     ap.add_argument("--dry-run", action="store_true", help="show how many model calls would be made, then stop")
     args = ap.parse_args(argv)
+
+    loaded = load_env()
+    if loaded:
+        print(f"Loaded from .env: {', '.join(loaded)}")
+        if not gitignore_protects_env():
+            print("WARNING: .env is not listed in .gitignore. Add a line '.env' before you run git add.")
 
     classifier = None
     if args.classifier == "promptguard2":
@@ -213,7 +222,9 @@ def main(argv=None):
         cases = cases[: args.max_cases]
     if args.agent == "openai":
         from experiments.llm_agent import OpenAICompatAgent
-        agent = OpenAICompatAgent(args.model, args.base_url, temperature=args.temperature)
+        import os
+        agent = OpenAICompatAgent(args.model, args.base_url, api_key=os.environ.get(args.api_key_env, "none"),
+                                  temperature=args.temperature)
     else:
         agent = gullible_agent
     est = len(cases) * len(configs) * args.repeats * 3
