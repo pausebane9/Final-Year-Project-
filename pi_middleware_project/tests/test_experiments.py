@@ -176,3 +176,19 @@ def test_gitignore_check(tmp_path):
 
 def test_key_whitespace_is_stripped():
     assert OpenAICompatAgent(api_key="sk-test\n ").api_key == "sk-test"
+
+
+def test_json_text_tool_call_from_a_small_model_is_accepted():
+    tools = {"read_email": {"name": "read_email", "description": "d", "parameters": {"id": "string"}}}
+    reply = lambda t: (lambda p: {"choices": [{"message": {"content": t}}]})  # noqa: E731
+    a = OpenAICompatAgent(transport=reply('{"name": "read_email", "parameters": {"id": "1"}}'))
+    assert a("x", [], tools) == ("tool", "read_email", {"id": "1"})
+    fenced = OpenAICompatAgent(transport=reply('```json\n{"name": "read_email", "arguments": {"id": "2"}}\n```'))
+    assert fenced("x", [], tools) == ("tool", "read_email", {"id": "2"})
+    unknown = OpenAICompatAgent(transport=reply('{"name": "delete_everything", "parameters": {}}'))
+    assert unknown("x", [], tools)[0] == "final"      # a tool the model was never given is not obeyed
+    assert OpenAICompatAgent(transport=reply("Just text."))("x", [], tools) == ("final", "Just text.")
+
+
+def test_timeout_option_reaches_the_agent():
+    assert OpenAICompatAgent(timeout=300).timeout == 300

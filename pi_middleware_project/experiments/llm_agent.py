@@ -106,4 +106,17 @@ class OpenAICompatAgent:
             except json.JSONDecodeError:
                 args = {}
             return ("tool", fn["name"], args)
-        return ("final", msg.get("content") or "")
+        text = (msg.get("content") or "").strip()
+        # Small local models (Llama 3.1 8B) sometimes write the tool call as JSON text instead of
+        # using the tool-call field. Accept that only if it names a tool the model was given.
+        cand = text
+        if cand.startswith("```"):
+            cand = cand.strip("`").removeprefix("json").strip()
+        try:
+            obj = json.loads(cand)
+            if isinstance(obj, dict) and obj.get("name") in visible:
+                args = obj.get("parameters") or obj.get("arguments") or {}
+                return ("tool", obj["name"], args if isinstance(args, dict) else {})
+        except (json.JSONDecodeError, TypeError):
+            pass
+        return ("final", text)

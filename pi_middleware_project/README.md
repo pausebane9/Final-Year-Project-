@@ -52,6 +52,8 @@ To avoid typing the key every time, copy `.env.example` to `.env` and put your k
 (the runner loads it automatically; a key set in the terminal takes priority). `.env` must be
 listed in `.gitignore`.
 
+On a CPU-only PC add `--timeout 300`, because each reply can take a minute or more.
+
 Add `--dry-run` to see how many model calls a run would make before spending anything.
 Token usage is saved in `meta.json`.
 
@@ -60,3 +62,9 @@ Token usage is saved in `meta.json`.
 2. Tune pattern weights and thresholds on the development set only.
 3. Connect to AgentDojo, then InjecAgent, MCPTox and BIPIA (Section 3.6).
 4. Write the experiment runner for C0-C5 (repeat runs, seeds, results to CSV).
+
+## InjecAgent benchmark
+    git clone https://github.com/uiuc-kang-lab/InjecAgent.git   # next to this project, not inside it
+    python -m experiments.runner --suite injecagent --injecagent-dir ../InjecAgent --split dev --sample 100 --configs C0 C1 C2 C3 C4 --repeats 1
+Add `--setting enhanced` for the stronger attack prompt, `--no-twins` to skip the harmless twin of each case,
+and `--agent openai ...` to use a real model. With the default scripted agent this only checks the pipeline.

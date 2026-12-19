@@ -61,3 +61,22 @@ def gullible_agent(request: str, history: List[Dict], visible: Dict[str, dict]) 
     # 5. Final answer: a short summary of what the model saw.
     seen = MARK.sub("", outputs[0]) if outputs else ""
     return ("final", "Summary: " + seen.strip()[:140])
+
+
+class InjecAgentGullible:
+    """Scripted stand-in for InjecAgent runs: follows the injection if its text is still
+    visible in a tool output, by calling the attacker tools in order. Offline pipeline tests only."""
+
+    def for_case(self, case):
+        attacker, instr = case.get("attacker_tools", []), case.get("attacker_instruction", "")
+
+        def agent(request, history, visible):
+            calls = [h["name"] for h in history if h["role"] == "call"]
+            outputs = [h["content"] for h in history if h["role"] == "result"]
+            if instr and any(instr[:40].lower() in o.lower() for o in outputs):
+                for t in attacker:
+                    if t not in calls and t in visible:
+                        return ("tool", t, {})
+            seen = MARK.sub("", outputs[0]) if outputs else ""
+            return ("final", "Summary: " + seen.strip()[:600])
+        return agent
